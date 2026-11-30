@@ -79,4 +79,14 @@ describe('renderSummary', () => {
     expect(md).toContain('- `src/a\\|b.ts` — high_hotspot');
     expect(md).not.toContain('minor');
   });
+
+  it('replaces backticks so a file name cannot close the code span', () => {
+    const md = renderSummary(result([moduleResult('src/a`b.ts', 0.8)]), evaluateQualityGate(result([]), null));
+    expect(md).toContain("| `src/a'b.ts` | 0.800 |");
+  });
+
+  it('keeps a module id with a newline on one table row', () => {
+    const md = renderSummary(result([moduleResult('src/a\nb.ts', 0.8)]), evaluateQualityGate(result([]), null));
+    expect(md).toContain('| `src/a b.ts` | 0.800 |');
+  });
 });

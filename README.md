@@ -1,6 +1,17 @@
 # CodeAtlas
 
-Deterministic architecture & change intelligence for codebases — fuses dependency graphs, coupling/instability metrics, and Git churn into a single hotspot ranking, then runs one grounded LLM synthesis pass over the result that **rejects its own hallucinated claims** before they reach a human.
+[![CI](https://github.com/basartuncay/CodeAtlas/actions/workflows/ci.yml/badge.svg)](https://github.com/basartuncay/CodeAtlas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Deterministic architecture & change intelligence for codebases — fuses dependency graphs, coupling/instability metrics, and Git churn into a single hotspot ranking, then runs one grounded LLM synthesis pass over the result that **rejects findings whose cited module, metric or number does not match the computed model** before they reach a human (free-text wording is not verified).
+
+> **Status: working prototype.** TypeScript/JavaScript repositories only. The engine, the validator and the
+> dashboard are covered by 108 tests that run in CI. The Docker Compose files and the Dockerfile are reviewed but
+> not yet run end to end.
+
+![CodeAtlas dashboard](docs/screenshot.png)
+
+Self-analysis of this repo: hotspot ranking, dependency graph (amber-bordered nodes and animated edges mark the two detected cycles), and the narrative panel with both an accepted and a rejected LLM finding.
 
 ## What this is
 
@@ -41,12 +52,6 @@ npm run analyze --workspace=@codeatlas/engine -- /path/to/repo --summary report.
 ```
 
 This repo's own CI runs the action on itself (`uses: ./`), so the published action is tested on every push.
-
-## Screenshot / demo GIF
-
-![CodeAtlas dashboard](docs/screenshot.png)
-
-Self-analysis of this repo: hotspot ranking, dependency graph (amber-bordered nodes and animated edges mark the two detected cycles), and the narrative panel with both an accepted and a rejected LLM finding.
 
 ## Architecture
 
@@ -132,10 +137,13 @@ The dashboard analyzes one server-chosen repo (`CODEATLAS_REPO_PATH`, default: t
 the API never takes a path from the request. Each "Run analysis" makes a paid Claude call, so runs
 are limited to one per `CODEATLAS_ANALYZE_COOLDOWN_SECONDS` (default 600) and concurrent clicks share
 one in-flight run; inside the cooldown the latest result is returned with HTTP 429.
-Set `CODEATLAS_ANALYZE_TOKEN` to require a shared secret: `POST /api/analyze` then answers 401 unless
+Set `CODEATLAS_ANALYZE_TOKEN` to require a shared secret: `POST` and `GET /api/analyze` then answer 401 unless
 the request carries a matching `x-codeatlas-token` header (e.g. `curl -X POST -H "x-codeatlas-token: $TOKEN" …`).
 The "Run analysis" button does not send it, so on a token-protected deployment runs are started from the
-command line and the page shows the cached result.
+command line and the page shows the cached result. The dashboard pages themselves are server-rendered and
+public, so for a private repository put the app behind authentication or a private network.
+The Docker image contains the repository's `.git` directory (full history and `.git/config`): do not push
+it to a public registry. Docker Compose binds the port to `127.0.0.1` only.
 
 ## How this was built — real bugs found along the way
 

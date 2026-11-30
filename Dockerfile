@@ -30,8 +30,14 @@ RUN apt-get update \
 # The whole built monorepo, including .git: self-analysis (demo beat 1,
 # "run CodeAtlas on itself") needs real source files AND real git history
 # on disk at runtime, not just the compiled Next.js server output.
-COPY --from=build /app ./
+# Owned by the unprivileged `node` user: Next.js writes .next/cache at
+# runtime, and git refuses ("dubious ownership") to read a repo whose
+# directory belongs to another user.
+COPY --from=build --chown=node:node /app ./
+RUN chown node:node /app
 
 EXPOSE 3000
+
+USER node
 
 CMD ["npm", "start", "--workspace=@codeatlas/web"]

@@ -4,9 +4,9 @@ import type { AnalysisResult } from '@codeatlas/engine';
 import { SynthesisOutputSchema, type RawSynthesisOutput } from './types';
 
 // Mid-tier model: this is a bounded summarization/extraction task over a
-// small structured JSON document, not open-ended reasoning — see the
-// design discussion for why Sonnet over Haiku (numeric-citation fidelity)
-// or Opus (cost, unneeded for this task).
+// small structured JSON document, not open-ended reasoning. Sonnet over
+// Haiku for numeric-citation fidelity; Opus would add cost this task does
+// not need.
 const MODEL_ID = 'claude-sonnet-5';
 const MAX_TOKENS = 4096;
 
@@ -27,8 +27,8 @@ Strict rules — every finding will be mechanically checked against the JSON, an
  * Implements PLAN.md's LLM contract: input is ONLY the structured JSON
  * model (never raw source), output is forced structured JSON via
  * `output_config.format` (Zod-backed structured outputs) — not a
- * tool-use workaround, not prompt + manual JSON.parse. See the design
- * discussion for why.
+ * tool-use workaround, not prompt + manual JSON.parse, so the
+ * schema is enforced by the API instead of by this code.
  *
  * Throws if the response fails schema validation (`parsed_output` is
  * null). PLAN.md calls for "one retry on failure" on schema validation —

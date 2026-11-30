@@ -200,8 +200,7 @@ kırılgan olurdu; bu üçü "doğru hesaplandı mı" değil "ortamdan doğru ok
 mu" sorusuna cevap veriyor.
 
 **`high_hotspot` riski YOK** — en yüksek `hotspot_score` 0.6 (cache.ts),
-eşik 0.7'nin altında. Bu fixture'ı zorlayarak tetiklemedim (bkz. tasarım
-tartışması); `high_hotspot`'un gerçekten tetiklendiği ayrı, sentetik bir
+eşik 0.7'nin altında. Bu fixture'ı zorlayarak tetiklemedim; `high_hotspot`'un gerçekten tetiklendiği ayrı, sentetik bir
 `risk-rules.test.ts` ile test edilecek.
 
 ## NaN → null doğrulaması (varsayılmayacak, açıkça test edilecek)

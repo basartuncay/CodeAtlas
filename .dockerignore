@@ -10,9 +10,10 @@ packages/engine/analysis.json
 # Secrets — never baked into an image layer. ANTHROPIC_API_KEY is passed
 # in at container run time via docker-compose's `environment:`, not copied
 # in as a file.
-.env
-.env.local
-.env.*.local
+# Any depth (e.g. packages/web/.env.production); .env.example files stay in.
+**/.env
+**/.env.*
+!**/.env.example
 
 # NOTE: .git is intentionally NOT excluded here. analyzeRepository's
 # self-analysis (demo beat 1) reads real git history via computeChurn and

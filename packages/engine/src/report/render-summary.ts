@@ -20,7 +20,7 @@ export function evaluateQualityGate(
 }
 
 function escapeCell(value: string): string {
-  return value.replaceAll('|', '\\|');
+  return value.replaceAll('|', '\\|').replaceAll('`', "'").replace(/\r?\n/g, ' ');
 }
 
 /** Markdown report for a GitHub job summary or PR comment: deterministic, no LLM. */

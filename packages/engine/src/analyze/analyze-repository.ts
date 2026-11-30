@@ -31,9 +31,10 @@ function readCommit(repoPath: string): string {
   return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoPath }).toString().trim();
 }
 
-function readRepoUrl(repoPath: string): string | null {
+export function readRepoUrl(repoPath: string): string | null {
+  let raw: string;
   try {
-    return execFileSync('git', ['remote', 'get-url', 'origin'], {
+    raw = execFileSync('git', ['remote', 'get-url', 'origin'], {
       cwd: repoPath,
       stdio: ['ignore', 'pipe', 'ignore'],
     })
@@ -41,6 +42,22 @@ function readRepoUrl(repoPath: string): string | null {
       .trim();
   } catch {
     return null;
+  }
+  return sanitizeRepoUrl(raw);
+}
+
+// The URL ends up in the report; never let a token (userinfo, query string, fragment) leak into it.
+// scp-style remotes (git@host:path) are not URLs and have no password to strip.
+export function sanitizeRepoUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    u.username = '';
+    u.password = '';
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return raw;
   }
 }
 
@@ -110,7 +127,7 @@ export async function analyzeRepository(
   return {
     schema_version: '1.0',
     repo: {
-      url: options.repoUrl ?? readRepoUrl(repoPath),
+      url: options.repoUrl == null ? readRepoUrl(repoPath) : sanitizeRepoUrl(options.repoUrl),
       commit: readCommit(repoPath),
       analyzed_at: asOf.toISOString(),
     },

@@ -170,8 +170,7 @@ gövdesinde durur ama içine inilmez):
 
 ## Gerçek `ts-morph` çıktısıyla çapraz doğrulama (implementasyon kodundan ÖNCE)
 
-Süre kısıtı nedeniyle onay beklenmeden ilerlendi: yukarıdaki tahmin yazıldıktan
-SONRA, `ts-morph`'un gerçek AST'sini yukarıdaki kural setiyle birebir
+Yukarıdaki tahmin yazıldıktan SONRA, `ts-morph`'un gerçek AST'sini yukarıdaki kural setiyle birebir
 uygulayan bağımsız bir script (geçici, `packages/engine/tests/` altında
 çalıştırılıp silindi — implementasyon kodunun kendisi değil, sadece
 doğrulama amaçlı) bu dört dosyaya karşı çalıştırıldı. Ham çıktı:
@@ -268,7 +267,7 @@ edilmiş bir sonucu — bir unit test bunu özellikle doğruluyor.
 
 ## LOC (Adım 4) — `ts-morph`'un `getEndLineNumber()`'ı ile, gerçek davranış doğrulandı
 
-**İlk varsayımım YANLIŞTI ve düzeltildi**: "LOC = `wc -l`'nin verdiği sayı"
+**İlk varsayım yanlıştı ve düzeltildi**: "LOC = `wc -l`'nin verdiği sayı"
 demiştim, ama gerçek `ts-morph` davranışını (trailing newline'lı/newline'sız
 üç test dosyasıyla) deneyerek şunu buldum:
 

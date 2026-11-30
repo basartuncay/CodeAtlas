@@ -15,14 +15,20 @@ const REPO_PATH = process.env.CODEATLAS_REPO_PATH
 
 // Each POST makes a paid Claude call. On a public deployment that must be
 // bounded: at most one run per cooldown window, and never two at once.
-const COOLDOWN_MS = Number(process.env.CODEATLAS_ANALYZE_COOLDOWN_SECONDS ?? '600') * 1000;
+// Empty or non-numeric falls back to 600 instead of silently disabling the limit.
+const cooldownSeconds = Number(process.env.CODEATLAS_ANALYZE_COOLDOWN_SECONDS);
+const COOLDOWN_MS = (Number.isFinite(cooldownSeconds) && cooldownSeconds > 0 ? cooldownSeconds : 600) * 1000;
 
-// Optional shared secret: when set, POST needs a matching x-codeatlas-token header.
+// Optional shared secret: when set, POST and GET need a matching x-codeatlas-token header.
 const ANALYZE_TOKEN = process.env.CODEATLAS_ANALYZE_TOKEN;
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
+const isUnauthorized = (request: Request) =>
+  !!ANALYZE_TOKEN && !timingSafeEqual(sha256(request.headers.get('x-codeatlas-token') ?? ''), sha256(ANALYZE_TOKEN));
 
 const globalForRun = globalThis as typeof globalThis & {
   __codeatlasAnalysisInFlight?: Promise<CachedAnalysis> | null;
+  // Set when a run starts, so a failed run (whose LLM call may already be paid) also starts the cooldown.
+  __codeatlasLastAttemptAt?: number;
 };
 
 async function runAnalysis(): Promise<CachedAnalysis> {
@@ -41,7 +47,7 @@ async function runAnalysis(): Promise<CachedAnalysis> {
  * run; within the cooldown the cached result is returned with 429.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (ANALYZE_TOKEN && !timingSafeEqual(sha256(request.headers.get('x-codeatlas-token') ?? ''), sha256(ANALYZE_TOKEN))) {
+  if (isUnauthorized(request)) {
     return Response.json({ error: 'Unauthorized.' }, { status: 401 });
   }
   const inFlight = globalForRun.__codeatlasAnalysisInFlight;
@@ -49,13 +55,17 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(await inFlight);
   }
 
-  const previous = getCachedAnalysis();
-  const ageMs = previous ? Date.now() - Date.parse(previous.cachedAt) : Infinity;
-  if (previous && ageMs < COOLDOWN_MS) {
-    const retryAfter = Math.ceil((COOLDOWN_MS - ageMs) / 1000);
-    return Response.json(previous, { status: 429, headers: { 'Retry-After': String(retryAfter) } });
+  const lastAttemptAt = globalForRun.__codeatlasLastAttemptAt;
+  const ageMs = lastAttemptAt === undefined ? Infinity : Date.now() - lastAttemptAt;
+  if (ageMs < COOLDOWN_MS) {
+    const headers = { 'Retry-After': String(Math.ceil((COOLDOWN_MS - ageMs) / 1000)) };
+    const previous = getCachedAnalysis();
+    return previous
+      ? Response.json(previous, { status: 429, headers })
+      : Response.json({ error: 'Analysis ran recently. Try again later.' }, { status: 429, headers });
   }
 
+  globalForRun.__codeatlasLastAttemptAt = Date.now();
   const run = runAnalysis();
   globalForRun.__codeatlasAnalysisInFlight = run;
   try {
@@ -69,7 +79,10 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 /** Cheap: returns whatever the last POST computed, without re-running anything. */
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
+  if (isUnauthorized(request)) {
+    return Response.json({ error: 'Unauthorized.' }, { status: 401 });
+  }
   const cached = getCachedAnalysis();
   if (!cached) {
     return Response.json(

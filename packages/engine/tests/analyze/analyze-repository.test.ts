@@ -162,6 +162,15 @@ describe('analyzeRepository — golden file (fixtures/golden-repo)', () => {
     expect(serializedStandalone?.instability).toBeNull();
   });
 
+  it('a caller-supplied repoUrl is sanitised like the remote (seam: analyzeRepository on the golden fixture)', async () => {
+    const result = await analyzeRepository(fixture.repoPath, {
+      asOf: FIXED_ASOF,
+      repoUrl: 'https://u:p@host/r.git?access_token=SECRET#frag',
+    });
+
+    expect(result.repo.url).toBe('https://host/r.git');
+  });
+
   it('repo metadata is read from the environment: commit=real HEAD, url=null (no remote), analyzed_at=asOf', async () => {
     const result = await analyzeRepository(fixture.repoPath, { asOf: FIXED_ASOF });
 
