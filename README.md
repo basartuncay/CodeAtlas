@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0          # churn needs real history; a shallow clone reads as zero churn
-      - uses: basartuncay/CodeAtlas@v1
+      - uses: basartuncay/CodeAtlas@v1.0.1
         with:
           path: .                 # or a package folder in a monorepo
           max-hotspot: "0.9"      # optional quality gate (0-1); omit to report only
