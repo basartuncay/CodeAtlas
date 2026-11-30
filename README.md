@@ -1,8 +1,17 @@
-> **Showcase.** The source code of this project is private. Contact me for access or a demo: https://github.com/basartuncay
-
 # CodeAtlas
 
-Deterministic architecture & change intelligence for codebases — fuses dependency graphs, coupling/instability metrics, and Git churn into a single hotspot ranking, then runs one grounded LLM synthesis pass over the result that **rejects its own hallucinated claims** before they reach a human.
+[![CI](https://github.com/basartuncay/CodeAtlas/actions/workflows/ci.yml/badge.svg)](https://github.com/basartuncay/CodeAtlas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Deterministic architecture & change intelligence for codebases — fuses dependency graphs, coupling/instability metrics, and Git churn into a single hotspot ranking, then runs one grounded LLM synthesis pass over the result that **rejects findings whose cited module, metric or number does not match the computed model** before they reach a human (free-text wording is not verified).
+
+> **Status: working prototype.** TypeScript/JavaScript repositories only. The engine, the validator and the
+> dashboard are covered by 108 tests that run in CI. The Docker Compose files and the Dockerfile are reviewed but
+> not yet run end to end.
+
+![CodeAtlas dashboard](docs/screenshot.png)
+
+Self-analysis of this repo: hotspot ranking, dependency graph (amber-bordered nodes and animated edges mark the two detected cycles), and the narrative panel with both an accepted and a rejected LLM finding.
 
 ## What this is
 
@@ -12,7 +21,7 @@ This isn't a claim of novelty — tools like ArchMind, CodeMap, DevLens, and Cod
 
 1. **Coupling/instability is fused with churn into one deterministic hotspot score**, not shown as two disconnected metrics.
 2. **A grounding/hallucination-rejection validator sits between the LLM and the user**: schema validation, referential integrity against real module IDs, and numeric-tolerance checks against the real computed values. Rejections are logged and shown, not hidden.
-3. **CodeAtlas analyzes itself in CI as a quality gate**, not just as a demo target — see the `self-analysis` job.
+3. **CodeAtlas analyzes itself in CI as a quality gate**, not just as a demo target — see the [`self-analysis`](.github/workflows/ci.yml) job.
 
 ## Use it in your repo (GitHub Action)
 
@@ -43,12 +52,6 @@ npm run analyze --workspace=@codeatlas/engine -- /path/to/repo --summary report.
 ```
 
 This repo's own CI runs the action on itself (`uses: ./`), so the published action is tested on every push.
-
-## Screenshot / demo GIF
-
-![CodeAtlas dashboard](docs/screenshot.png)
-
-Self-analysis of this repo: hotspot ranking, dependency graph (amber-bordered nodes and animated edges mark the two detected cycles), and the narrative panel with both an accepted and a rejected LLM finding.
 
 ## Architecture
 
@@ -86,7 +89,7 @@ flowchart LR
 
 ## Highlights
 
-- **Hotspot fusion**: `hotspot_score = percentile-rank(complexity) × percentile-rank(churn)`, where `percentile-rank(x) = |{v in population : v < x}| / (n-1)` — chosen specifically because min-max normalization lets a single outlier compress every other module's score toward zero (see ADR 0004).
+- **Hotspot fusion**: `hotspot_score = percentile-rank(complexity) × percentile-rank(churn)`, where `percentile-rank(x) = |{v in population : v < x}| / (n-1)` — chosen specifically because min-max normalization lets a single outlier compress every other module's score toward zero (see [ADR 0004](docs/adr/0004-percentile-rank-normalization-for-hotspot-fusion.md)).
 - **Grounding validator**: three checks in order — schema (Zod), referential integrity (does the cited `module_id` exist in the model?), numeric tolerance (is `value_cited` within ±0.01 of the real value?). A finding failing any check is dropped and logged, never silently kept.
 - **Self-analysis as a CI quality gate**: every push runs `analyzeRepository` (deterministic only, no LLM, no API key) against the repo itself, publishes the JSON model as a build artifact, and fails the build if the max `hotspot_score` exceeds a defined threshold.
 - **Cycle detection with a visual payoff**: Tarjan's SCC algorithm feeds directly into the dashboard's dependency graph — modules in a cycle get a distinct amber border and animated connecting edges, not just a boolean in a table.
@@ -134,10 +137,13 @@ The dashboard analyzes one server-chosen repo (`CODEATLAS_REPO_PATH`, default: t
 the API never takes a path from the request. Each "Run analysis" makes a paid Claude call, so runs
 are limited to one per `CODEATLAS_ANALYZE_COOLDOWN_SECONDS` (default 600) and concurrent clicks share
 one in-flight run; inside the cooldown the latest result is returned with HTTP 429.
-Set `CODEATLAS_ANALYZE_TOKEN` to require a shared secret: `POST /api/analyze` then answers 401 unless
+Set `CODEATLAS_ANALYZE_TOKEN` to require a shared secret: `POST` and `GET /api/analyze` then answer 401 unless
 the request carries a matching `x-codeatlas-token` header (e.g. `curl -X POST -H "x-codeatlas-token: $TOKEN" …`).
 The "Run analysis" button does not send it, so on a token-protected deployment runs are started from the
-command line and the page shows the cached result.
+command line and the page shows the cached result. The dashboard pages themselves are server-rendered and
+public, so for a private repository put the app behind authentication or a private network.
+The Docker image contains the repository's `.git` directory (full history and `.git/config`): do not push
+it to a public registry. Docker Compose binds the port to `127.0.0.1` only.
 
 ## How this was built — real bugs found along the way
 
@@ -173,10 +179,10 @@ While writing the Dockerfile for the one-command setup, a real `next build` run 
 
 ## Architecture Decision Records
 
-- 0001 — Instability is `NaN` (not defaulted) for isolated modules
-- 0002 — Type-only imports are excluded from the dependency graph
-- 0003 — File-level cyclomatic complexity is the sum of its functions
-- 0004 — Percentile-rank normalization for hotspot fusion (not min-max, not z-score)
+- [0001 — Instability is `NaN` (not defaulted) for isolated modules](docs/adr/0001-instability-nan-for-isolated-modules.md)
+- [0002 — Type-only imports are excluded from the dependency graph](docs/adr/0002-type-only-imports-excluded-from-graph.md)
+- [0003 — File-level cyclomatic complexity is the sum of its functions](docs/adr/0003-file-level-complexity-is-sum-of-functions.md)
+- [0004 — Percentile-rank normalization for hotspot fusion (not min-max, not z-score)](docs/adr/0004-percentile-rank-normalization-for-hotspot-fusion.md)
 
 ## Docker Compose test status
 
