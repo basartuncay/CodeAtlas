@@ -187,3 +187,7 @@ While writing the Dockerfile for the one-command setup, a real `next build` run 
 ## Docker Compose test status
 
 The Docker Compose files have been statically reviewed (multi-stage build, git CLI included, env flow) but not yet tested end-to-end with a real `docker compose up` — the dashboard was instead run and verified manually via `npm run dev --workspace=@codeatlas/web`.
+
+## Feedback
+
+If this was useful to you, a ⭐ on GitHub helps others find it. Bug reports, questions and results that disagree with mine are welcome as [issues](https://github.com/basartuncay/CodeAtlas/issues).
